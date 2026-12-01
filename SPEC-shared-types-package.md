@@ -97,6 +97,8 @@ Canonical definitions move into `shared-types`; existing files re-export to avoi
   keeps its runtime `create(...)` store, and re-exports the types for current consumers.
 - `mfe-employee-portfolio/src/types.ts` → re-exports tab types from `@org/shared-types`.
 - `shell/src/services/sherutimService.ts` → imports `SherutMfeConfig` from the package.
+- ✅ **Done (first consumer):** `shell/src/store/breadcrumbStore.ts` → `import type { Crumb } from '@org/shared-types'`
+  and re-exports it. `shell/package.json` depends on `"@org/shared-types": "file:../shared-types"` (see SPEC-breadcrumbs.md).
 
 Done one consumer at a time; nothing breaks because old import paths keep re-exporting.
 

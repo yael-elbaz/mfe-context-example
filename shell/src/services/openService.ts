@@ -61,15 +61,16 @@ export async function resolveRoute(flat: DigitalService & Record<string, any>): 
   }
 
   const qs = Helper.buildQParam(flat.sherutimUrlParams);
-  // הגדרות התצוגה (אוברליי / דף מלא) עוברות יחד עם ה-mfeConfig — SherutDynamicView מחליט לפיהן
+  // הגדרות התצוגה (אוברליי / דף מלא) עוברות יחד עם ה-mfeConfig — SherutDynamicView מחליט לפיהן.
+  // title — לכל שירות: כותרת האוברליי, ושם השירות ב-Breadcrumbs (בלי קריאה נוספת ל-API)
   const mfeConfig: SherutMfeConfig = {
     remoteUrl: flat.serviceSrc?.remoteUrl ?? '',
     scope:     toScalar(flat.serviceSrc?.scope)  ?? '',
     module:    toScalar(flat.serviceSrc?.module) ?? '',
+    title: flat.textMenuItem || String(flat.title ?? '') || undefined,
     ...(flat.isOverlay && {
       displaySettings: 'overlay' as const,
       overlaySize: toOverlaySize(flat.overlaySize),
-      title: flat.textMenuItem || String(flat.title ?? ''),
     }),
   };
   const serviceId = getServiceId(flat);

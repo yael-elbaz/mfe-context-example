@@ -1,23 +1,15 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useMenuItems } from '../store/menuStore';
+import type { MenuItem } from '../services/menuService';
 
-interface NavItem {
-  label: string;
-  to: string;
-  /** קידומות נתיב שבהן הפריט מסומן כפעיל */
-  matches: string[];
-}
-
-const ITEMS: NavItem[] = [
-  { label: 'בית', to: '/', matches: [] },
-  { label: 'תיקים', to: '/select-employee', matches: ['/employee-portfolio', '/customer-portfolio', '/select-employee'] },
-  { label: 'דוחות', to: '/', matches: ['/reports'] },
-];
-
-const isActive = (item: NavItem, pathname: string) =>
-  item.to === '/' && item.matches.length === 0
-    ? pathname === '/'
-    : item.matches.some((m) => pathname.startsWith(m));
+/** פעיל: בדיוק ב-path שלו, או מתחת לאחת הקידומות ב-matches (פריט עם path '/' — רק בדף הבית עצמו) */
+const isActive = (item: MenuItem, pathname: string) => {
+  const under = (p: string) => pathname === p || pathname.startsWith(p + '/');
+  if (item.matches?.some(under)) return true;
+  if (item.matches?.length && item.path === '/') return false;
+  return item.path === '/' ? pathname === '/' : under(item.path);
+};
 
 const MenuIcon: React.FC = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden className="shrink-0">
@@ -29,6 +21,7 @@ const MenuIcon: React.FC = () => (
 const SideNav: React.FC = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const items = useMenuItems();
 
   return (
     <nav
@@ -40,13 +33,13 @@ const SideNav: React.FC = () => {
         <MenuIcon />
         תפריט
       </div>
-      {ITEMS.map((item) => {
+      {items.map((item) => {
         const active = isActive(item, pathname);
         return (
           <button
-            key={item.label}
+            key={item.id}
             type="button"
-            onClick={() => navigate(item.to)}
+            onClick={() => navigate(item.path)}
             aria-current={active ? 'page' : undefined}
             className={`cursor-pointer rounded-lg px-3 py-1.5 text-right text-base ${
               active ? 'bg-header-bg font-medium text-blue-heading' : 'text-navy hover:bg-surface'
