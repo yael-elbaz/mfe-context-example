@@ -7,10 +7,9 @@ import { useClearUrlSearchOnChange } from '../hooks/useUrlSearch';
 import { getSherutMfeConfig, type SherutMfeConfig } from '../services/sherutimService';
 import SideNav from './SideNav';
 import {
-  PortfolioCloseButton,
+  PortfolioActions,
   PortfolioHeaderFallback,
   PortfolioIdentity,
-  PortfolioSwitchButton,
 } from './EmployeePortfolioHeader';
 import ConfirmDialog from './ConfirmDialog';
 import { usePersonSwitch } from '../hooks/usePersonSwitch';
@@ -101,22 +100,17 @@ const EmployeePortfolioLayout: React.FC = () => {
       <section className={`flex min-w-0 flex-1 flex-col ${
         isSectionFull ? 'h-[calc(100vh_-_var(--header-height)_-_40px)]' : 'min-h-[calc(100vh_-_var(--header-height)_-_40px)]'
       }`}>
-        {/* סגירת התיק — שורה נפרדת מעל הכרטיס, צמודה לימין. לא sticky — רק הכרטיס נדבק */}
-        <div className="mb-3 flex">
-          <PortfolioCloseButton onClose={closePortfolio} />
-        </div>
-
-        {/* כרטיס התיק: שורה 1 — זהות | טאבים | החלפה, שורה 2 — המידע של הטאב הפעיל. נדבק לראש המסך בגלילה */}
+        {/* כרטיס התיק: שורה 1 — זהות | טאבים | החלפה + סגירה, שורה 2 — המידע של הטאב הפעיל. נדבק לראש המסך בגלילה */}
         <div className="sticky top-[calc(var(--header-height)_+_16px)] z-20 rounded-xl border border-[#E2E8F0] bg-white drop-shadow-[0_2px_5px_rgba(0,3,61,0.06)]">
           {loading || notFound ? (
-            <PortfolioHeaderFallback state={notFound ? 'notFound' : 'loading'} onSwitch={switchTo} />
+            <PortfolioHeaderFallback state={notFound ? 'notFound' : 'loading'} onSwitch={switchTo} onClose={closePortfolio} />
           ) : (
-            <Suspense fallback={<PortfolioHeaderFallback state="loading" onSwitch={switchTo} />}>
+            <Suspense fallback={<PortfolioHeaderFallback state="loading" onSwitch={switchTo} onClose={closePortfolio} />}>
               <EmployeePortfolioMFE
                 extendedTabDataUrl={mfeConfig?.extendedTabDataUrl}
                 selectedActiveTab={mfeConfig?.selectedActiveTab}
                 headerEnd={<PortfolioIdentity person={employee} />}
-                headerStart={<PortfolioSwitchButton onSwitch={switchTo} />}
+                headerStart={<PortfolioActions onSwitch={switchTo} onClose={closePortfolio} />}
               />
             </Suspense>
           )}

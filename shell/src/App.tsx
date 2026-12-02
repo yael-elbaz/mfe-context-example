@@ -1,5 +1,5 @@
 import React, { useEffect, lazy, Component, ReactNode } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAppContext } from './store/appContext';
 import { Header } from './components/Header';
 import EmployeePortfolioLayout from './components/EmployeePortfolioLayout';
@@ -54,6 +54,13 @@ const Padded: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div style={{ padding: '24px' }}>{children}</div>
 );
 
+/** נתיב ישן: /patient-portfolio/... → /customer-portfolio/... (שומר על תת-נתיב, query ו-hash) */
+const LegacyPatientPortfolioRedirect: React.FC = () => {
+  const { pathname, search, hash } = useLocation();
+  const to = pathname.replace(/^\/patient-portfolio/, '/customer-portfolio') + search + hash;
+  return <Navigate to={to} replace />;
+};
+
 const RouterApp: React.FC = () => {
   const { waitForEmployee, pickerProps } = useEmployeePickerPopup();
   const { openService } = useOpenService(waitForEmployee);
@@ -77,8 +84,11 @@ const RouterApp: React.FC = () => {
                   <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="customer" overlayRoute openService={openService} />} />
                 </Route>
                 <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="customer" openService={openService} />} />
+                <Route path=":section" element={<LegacySectionRedirect portfolio="customer" openService={openService} />} />
               </Route>
             {/* </Route> */}
+            {/* תאימות למערכת הישנה */}
+            <Route path="/patient-portfolio/*" element={<LegacyPatientPortfolioRedirect />} />
             <Route path="/sherutim" element={
               <Padded>{mfe('טוען שירותים...', SherutimFullMFE, { openService, navigate })}</Padded>
             } />
@@ -94,7 +104,7 @@ const RouterApp: React.FC = () => {
                 </Route>
                 <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="employee" openService={openService} />} />
                 <Route path=":section/:itemId" element={<ExternalIframeView />} />
-                <Route path=":section" element={<LegacySectionRedirect openService={openService} />} />
+                <Route path=":section" element={<LegacySectionRedirect portfolio="employee" openService={openService} />} />
               </Route>
             {/* </Route> */}
           </Routes>
