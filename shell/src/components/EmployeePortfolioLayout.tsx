@@ -89,16 +89,18 @@ const EmployeePortfolioLayout: React.FC = () => {
   const closePortfolio = () => navigate('/');
 
   return (
-    <div className="mt-[72px] flex items-start gap-4" dir="rtl">
+    <div className="flex items-start gap-4" dir="rtl">
       {/* תפריט המערכת — ימין */}
-      {/* גובה = המסך פחות ההדר, 16px מעליו ו-24px ריפוד תחתון של Padded */}
-      <div className="sticky top-[calc(var(--header-height)_+_16px)] flex h-[calc(100vh_-_var(--header-height)_-_40px)] self-start">
+      {/* גובה = המסך פחות ההדר וה-breadcrumbs, 16px מעליו ו-24px ריפוד תחתון של Padded */}
+      <div className="sticky top-[calc(var(--header-height)_+_var(--breadcrumb-space)_+_16px)] flex h-[calc(100vh_-_var(--header-height)_-_var(--breadcrumb-space)_-_40px)] self-start">
         <SideNav />
       </div>
 
       {/* תיק העובד — שמאל */}
       <section className={`flex min-w-0 flex-1 flex-col ${
-        isSectionFull ? 'h-[calc(100vh_-_var(--header-height)_-_40px)]' : 'min-h-[calc(100vh_-_var(--header-height)_-_40px)]'
+        isSectionFull
+          ? 'h-[calc(100vh_-_var(--header-height)_-_var(--breadcrumb-space)_-_40px)]'
+          : 'min-h-[calc(100vh_-_var(--header-height)_-_var(--breadcrumb-space)_-_40px)]'
       }`}>
         {/* כרטיס התיק: שורה 1 — זהות | טאבים | החלפה + סגירה, שורה 2 — המידע של הטאב הפעיל. נדבק לראש המסך בגלילה */}
         <div className="sticky top-[calc(var(--header-height)_+_16px)] z-20 rounded-xl border border-[#E2E8F0] bg-white drop-shadow-[0_2px_5px_rgba(0,3,61,0.06)]">

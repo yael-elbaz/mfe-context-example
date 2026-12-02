@@ -1,7 +1,10 @@
-import React, { useEffect, lazy, Component, ReactNode } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect, lazy, Component, ReactNode, useMemo } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation} from 'react-router-dom';
 import { useAppContext } from './store/appContext';
 import { Header } from './components/Header';
+import Breadcrumbs from './components/Breadcrumbs';
+import { useMenuStore, useMenuItems } from './store/menuStore';
+import { crumb, personCrumb, sectionCrumb, sherutCrumb } from './breadcrumbs/crumbLabels';
 import EmployeePortfolioLayout from './components/EmployeePortfolioLayout';
 import CustomerPortfolioLayout from './components/CustomerPortfolioLayout';
 import { CustomerSherutimPreview, CustomerSherutimFull } from './components/CustomerPortfolioSherutim';
@@ -49,9 +52,12 @@ async function fetchUserSession() {
   };
 }
 
-/** ריפוד ברירת המחדל של מסכים שאינם דף הבית (דף הבית מנהל את הריפוד שלו) */
+/**
+ * ריפוד ברירת המחדל של מסכים שאינם דף הבית (דף הבית מנהל את הריפוד שלו).
+ * מלמעלה — מתחת להדר הקבוע ולשורת ה-Breadcrumbs
+ */
 const Padded: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div style={{ padding: '24px' }}>{children}</div>
+  <div className="p-6 pt-[calc(var(--header-height)_+_var(--breadcrumb-space)_+_16px)]">{children}</div>
 );
 
 /** נתיב ישן: /patient-portfolio/... → /customer-portfolio/... (שומר על תת-נתיב, query ו-hash) */
@@ -66,48 +72,76 @@ const RouterApp: React.FC = () => {
   const { openService } = useOpenService(waitForEmployee);
   const navigate = useNavigate();
 
+  // התפריט — פעם אחת; SideNav וה-Breadcrumbs קוראים אותו מ-menuStore
+  useEffect(() => { useMenuStore.getState().load(); }, []);
+  const menuItems = useMenuItems();
+
+  /**
+   * פריטי תפריט שהם MFE נטענים מחוץ ל-<Routes>; ה-route שלהם ריק (element={null}) —
+   * רק כדי שה-URL יתאים ושיהיה להם פירור. ניווט פנימי ב-MFE (/*) — דרך useBreadcrumb
+   */
+  const renderMfeDummyRoutes = () =>
+    menuItems.map((item) => {
+      if (!(item.module && item.scope && item.remoteUrl)) return null;
+      return <Route key={`dummy-${item.id}`} path={`${item.path}/*`} element={null} handle={crumb(item.label)} />;
+    });
+
+  /**
+   * ה-routes — משותפים ל-<Routes> ול-<Breadcrumbs>. הפירור של כל route מוגדר עליו: handle={crumb(...)}.
+   * "דף הבית" נוסף תמיד ע"י ה-Breadcrumbs ("/" הוא route אח, לא הורה)
+   */
+  const appRoutes = useMemo(() => (
+    <>
+      <Route path="/" element={<HomePage openService={openService} />} />
+      <Route path="/select-employee" element={<Padded><SelectEmployeePage /></Padded>} handle={crumb('בחירת עובד')} />
+      {/* <Route path="/customer-portfolio" element={<EmployeePortfolioExternalRedirect />}> */}
+        <Route path="/customer-portfolio" element={<Padded><CustomerPortfolioLayout /></Padded>} handle={crumb(personCrumb('תיק לקוח'))}>
+          <Route index element={<CustomerSherutimPreview openService={openService} />} />
+          {/* רשימת השירותים הורה של השירות — כדי שה-breadcrumb יהיה תיק ‹ שירותים ‹ שירות */}
+          <Route path="sherutim" handle={crumb('שירותים דיגיטליים')}>
+            <Route index element={<CustomerSherutimFull openService={openService} />} />
+            <Route path=":idntSheryut/*" element={<SherutDynamicView portfolio="customer" openService={openService} />} handle={crumb(sherutCrumb)} />
+          </Route>
+          {/* שירותי אוברליי — ילד של digital-objects, כך שהדף שמתחת לא נטען מחדש */}
+          <Route path="digital-objects" element={<DigitalObjectsPage portfolio="customer" openService={openService} />} handle={crumb('אובייקטים דיגיטליים')}>
+            <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="customer" overlayRoute openService={openService} />} handle={crumb(sherutCrumb)} />
+          </Route>
+        </Route>
+      {/* </Route> */}
+      {/* כמו בתיק לקוח — הרשימה הורה של השירות */}
+      <Route path="/sherutim" handle={crumb('שירותים דיגיטליים')}>
+        <Route index element={<Padded>{mfe('טוען שירותים...', SherutimFullMFE, { openService, navigate })}</Padded>} />
+        <Route path=":idntSheryut/*" element={<Padded><SherutimWrapper /></Padded>} handle={crumb(sherutCrumb)}>
+          <Route path="*" element={<SherutDynamicView />} />
+        </Route>
+      </Route>
+      {/* <Route path="/employee-portfolio" element={<EmployeePortfolioExternalRedirect />}> */}
+        <Route path="/employee-portfolio" element={<Padded><EmployeePortfolioLayout /></Padded>} handle={crumb(personCrumb('תיק עובד'))}>
+          <Route index element={<EmployeePortfolioIndex openService={openService} />} />
+          {/* שירותי אוברליי — ילד של digital-objects, כך שהדף שמתחת לא נטען מחדש. לפני :section */}
+          <Route path="digital-objects" element={<DigitalObjectsPage portfolio="employee" openService={openService} />} handle={crumb('אובייקטים דיגיטליים')}>
+            <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="employee" overlayRoute openService={openService} />} handle={crumb(sherutCrumb)} />
+          </Route>
+          <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="employee" openService={openService} />} handle={crumb(sherutCrumb)} />
+          <Route path=":section" handle={crumb(sectionCrumb)}>
+            <Route index element={<LegacySectionRedirect openService={openService} />} />
+            <Route path=":itemId" element={<ExternalIframeView />} handle={crumb(({ params }) => params.itemId ?? null)} />
+          </Route>
+        </Route>
+      {/* </Route> */}
+      {renderMfeDummyRoutes()}
+    </>
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [openService, navigate, menuItems]);
+
   return (
     <>
       <div style={{ fontFamily: 'Arial, sans-serif', direction: 'rtl' }}>
         <Header />
-        <main>
+        <main className="relative">
+          <Breadcrumbs routes={appRoutes} />
           <SilentErrorBoundary>
-          <Routes>
-            <Route path="/" element={<HomePage openService={openService} />} />
-            <Route path="/select-employee" element={<Padded><SelectEmployeePage /></Padded>} />
-            {/* <Route path="/customer-portfolio" element={<EmployeePortfolioExternalRedirect />}> */}
-              <Route path="/customer-portfolio" element={<Padded><CustomerPortfolioLayout /></Padded>}>
-                <Route index element={<CustomerSherutimPreview openService={openService} />} />
-                <Route path="sherutim" element={<CustomerSherutimFull openService={openService} />} />
-                {/* שירותי אוברליי — ילד של digital-objects, כך שהדף שמתחת לא נטען מחדש */}
-                <Route path="digital-objects" element={<DigitalObjectsPage portfolio="customer" openService={openService} />}>
-                  <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="customer" overlayRoute openService={openService} />} />
-                </Route>
-                <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="customer" openService={openService} />} />
-                <Route path=":section" element={<LegacySectionRedirect portfolio="customer" openService={openService} />} />
-              </Route>
-            {/* </Route> */}
-            {/* תאימות למערכת הישנה */}
-            <Route path="/patient-portfolio/*" element={<LegacyPatientPortfolioRedirect />} />
-            <Route path="/sherutim" element={
-              <Padded>{mfe('טוען שירותים...', SherutimFullMFE, { openService, navigate })}</Padded>
-            } />
-            <Route path="/sherutim/:idntSheryut/*" element={<Padded><SherutimWrapper /></Padded>}>
-              <Route path="*" element={<SherutDynamicView />} />
-            </Route>
-            {/* <Route path="/employee-portfolio" element={<EmployeePortfolioExternalRedirect />}> */}
-              <Route  path="/employee-portfolio" element={<Padded><EmployeePortfolioLayout /></Padded>}>
-                <Route index element={<EmployeePortfolioIndex openService={openService} />} />
-                {/* שירותי אוברליי — ילד של digital-objects, כך שהדף שמתחת לא נטען מחדש. לפני :section */}
-                <Route path="digital-objects" element={<DigitalObjectsPage portfolio="employee" openService={openService} />}>
-                  <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="employee" overlayRoute openService={openService} />} />
-                </Route>
-                <Route path="sherutim/:idntSheryut/*" element={<SherutDynamicView portfolio="employee" openService={openService} />} />
-                <Route path=":section/:itemId" element={<ExternalIframeView />} />
-                <Route path=":section" element={<LegacySectionRedirect portfolio="employee" openService={openService} />} />
-              </Route>
-            {/* </Route> */}
-          </Routes>
+          <Routes>{appRoutes}</Routes>
           </SilentErrorBoundary>
         </main>
       </div>

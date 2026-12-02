@@ -116,7 +116,7 @@ const CustomerPortfolioLayout: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'row', gap: '24px', alignItems: 'flex-start', direction: 'rtl' }}>
-      <div style={{ width: '25%', flexShrink: 0, position: 'sticky', top: '108px' }}>
+      <div style={{ width: '25%', flexShrink: 0, position: 'sticky', top: 'calc(var(--header-height) + var(--breadcrumb-space) + 16px)' }}>
         <div className="mb-3">
           <PersonSwitchButton
             onPick={switchTo}

@@ -27,6 +27,9 @@
 :root {
   /* גובה ה-Top Bar לפי הפיגמה: 48px תוכן + 16px padding למעלה/למטה */
   --header-height: 80px;
+  /* המקום ששורת ה-Breadcrumbs תופסת מתחת להדר: 20px גובה + 16px רווח עד התוכן.
+     Breadcrumbs.tsx ממוקם absolute ב-top: header + 16px; Padded ב-App.tsx מזיז את התוכן לפי שני המשתנים */
+  --breadcrumb-space: 36px;
 }
 
 @layer base {

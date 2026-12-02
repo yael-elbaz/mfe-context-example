@@ -19,6 +19,7 @@ export default defineConfig({
         './store': './src/store/appContext.ts',
         './employeeStore': './src/store/employeeStore.ts',
         './personStore': './src/store/personStore.ts',
+        './breadcrumbStore': './src/store/breadcrumbStore.ts',
         './mfeUsage': './src/services/mfeUsage.ts',
         './SectionCard': './src/components/SectionCard.tsx',
       },
